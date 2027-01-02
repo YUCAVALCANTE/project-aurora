@@ -142,8 +142,14 @@ def main(saida, hoje):
         s = E[e]; x = np.hstack([canal(s['pr']), canal(bf)])
         f = dict(esp, s1=np.sin(a), c1=np.cos(a), s2=np.sin(2 * a), c2=np.cos(2 * a), lat=c['lat'], lon=c['lon'])
         fv = np.array([(f[k] - m) / d if k in f else 0. for k, m, d in zip(ordem, P['media'], P['desvio'])])
-        p = np.mean([rede(P, n, x, fv) for n in range(int(P['redes']))], 0)
-        R.append(dict(id=c['id'], noite=round(float(p[0]), 3), horas=[round(float(v), 3) for v in p[1:]], modo=s['modo']))
+        conta = lambda x, fv: np.mean([rede(P, n, x, fv) for n in range(int(P['redes']))], 0)
+        p = conta(x, fv); q = {}  # quanto a chance muda, em pontos, quando se tira uma informação
+        med = np.where(np.isin(ordem, ['f1', 'f27', 'f81']), 0., fv); q['sol'] = p[0] - conta(x, med)[0]
+        z = x.copy(); z[:, 3:] = (0, 0, 1)
+        if e == 'brft': z[:, :3] = (0, 0, 1)
+        q['brft'] = p[0] - conta(z, fv)[0]
+        if e != 'brft' and any(s['pr']): z = x.copy(); z[:, :3] = (0, 0, 1); q['propria'] = p[0] - conta(z, fv)[0]
+        R.append(dict(id=c['id'], noite=round(float(p[0]), 3), horas=[round(float(v), 3) for v in p[1:]], modo=s['modo'], peso={k: round(100 * float(v)) for k, v in q.items()}))
     for s in E.values(): s.pop('pr')
     S = dict(v=2, data=str(hoje), feito=D.datetime.now(D.timezone.utc).isoformat(timespec='minutes'), sol={k: round(v, 1) for k, v in esp.items()}, cidades=R, estacoes=E)
     json.dump(S, open(saida, 'w'), ensure_ascii=False, separators=(',', ':')); print(len(R), 'cidades;', {m: sum(s['modo'] == m for s in E.values()) for m in ('tudo', 'ibge', 'sem')}, esp)
