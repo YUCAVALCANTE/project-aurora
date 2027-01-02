@@ -1,4 +1,4 @@
-"""Aurora: previsão da noite de hoje (19h a 1h de Brasília) para sete cidades.
+"""Aurora: previsão da noite de hoje (19h a 1h de Brasília) para as capitais e uma segunda cidade por estado.
 
 Fontes: GPS da estação BRFT pela NOAA (NCN/CORS), estações da RBMC pelo IBGE quando disponíveis,
 Sol e magnetismo pela NOAA/SWPC, vento solar em tempo real (RTSW).
@@ -11,6 +11,7 @@ from roti import dia
 AQ = os.path.dirname(os.path.abspath(__file__)); CACHE = os.path.join(AQ, 'cache')
 S3 = 'https://noaa-cors-pds.s3.amazonaws.com/rinex'; SW = 'https://services.swpc.noaa.gov'
 IB = 'https://geoftp.ibge.gov.br/informacoes_sobre_posicionamento_geodesico/rbmc/dados'
+LIMITE = time.time() + 900  # depois de 15 min, calcula com o que já chegou
 UM = D.timedelta(1); ses = requests.Session()
 
 def pega(u, tent=3, espera=60):
@@ -52,11 +53,12 @@ def dias(e, ds):
     def um(d):
         f = f'{CACHE}/{e}{d:%Y%m%d}.npy'
         if os.path.exists(f): return d, np.load(f)
+        if time.time() > LIMITE: return d, None
         try: a, inteiro = brft(d) if e == 'brft' else rbmc(e, d)
         except Exception as x: print('falhou', e, d, repr(x)[:80], file=sys.stderr); return d, None
         if a is not None and inteiro: np.save(f, a)
         return d, a
-    with ThreadPoolExecutor(6) as p: return {d: a for d, a in p.map(um, ds) if a is not None}
+    with ThreadPoolExecutor(6) as p: return {d: a for d, a in p.map(um, sorted(ds, reverse=True)) if a is not None}
 
 def noite(dd, d):
     """minutos da noite com 2 ou mais satélites tremendo, tremor médio e as seis horas"""
@@ -111,26 +113,40 @@ def canal(N):
     for i, n in enumerate(N): o[i] = (0, 0, 1) if n is None else (np.log1p(n[0]) / 3, n[1] * 2, 0)
     return o
 
+def publicados(hoje):
+    """dias dos últimos 27 que o IBGE já publicou"""
+    o = {}
+    with ThreadPoolExecutor(6) as p:
+        ds = [hoje - k * UM for k in range(1, 28)]
+        for d, b in zip(ds, p.map(lambda d: pega(f'{IB}/{d.year}/{d.timetuple().tm_yday:03d}/', 2, 30), ds)):
+            if b: o[d] = b.decode('latin1')
+    return o
+
 def main(saida, hoje):
-    P = np.load(f'{AQ}/pesos.npz'); C = json.load(open(f'{AQ}/cidades.json')); ordem = [str(k) for k in P['entradas']]
-    antes = [hoje - k * UM for k in range(27, 0, -1)]; busca = antes + [hoje]
-    esp = espaco(hoje); dd = {'brft': dias('brft', busca)}
-    # a RBMC só é consultada se o dia de ontem já estiver publicado
-    vivo = pega(f'{IB}/{(hoje - UM).year}/{(hoje - UM).timetuple().tm_yday:03d}/', 2, 30) is not None
-    R = []; bf = [noite(dd['brft'], d) for d in antes]; a = 2 * np.pi * hoje.timetuple().tm_yday / 365.25
-    if sum(n is not None for n in bf) < 5 and not vivo: raise SystemExit('sem medidas recentes: não publico previsão')
+    P = np.load(f'{AQ}/pesos.npz'); C = json.load(open(f'{AQ}/cidades.json'))['cidades']; A = json.load(open(f'{AQ}/passado.json')); ordem = [str(k) for k in P['entradas']]
+    antes = [hoje - k * UM for k in range(27, 0, -1)]
+    esp = espaco(hoje); dd = {'brft': dias('brft', antes + [hoje])}; pub = publicados(hoje)
+    bf = [noite(dd['brft'], d) for d in antes]; a = 2 * np.pi * hoje.timetuple().tm_yday / 365.25
+    if sum(n is not None for n in bf) < 5 and not pub: raise SystemExit('sem medidas recentes: não publico previsão')
+    R = []; E = {}
     for c in C:
         e = c['est']
-        if e != 'brft' and vivo: dd[e] = dias(e, busca)
-        pr = [noite(dd[e], d) for d in antes] if e in dd else [None] * 27; com = pr[-1] is not None
-        x = np.hstack([canal(pr), canal(bf)]); f = dict(esp, s1=np.sin(a), c1=np.cos(a), s2=np.sin(2 * a), c2=np.cos(2 * a), lat=c['lat'], lon=c['lon'])
-        fv = np.array([(f[k] - m) / s if k in f else 0. for k, m, s in zip(ordem, P['media'], P['desvio'])])
+        if e not in E:
+            if e != 'brft': dd[e] = dias(e, [d for d in pub if e + d.strftime('%j') in pub[d]])
+            pr = [noite(dd[e], d) for d in antes]; N = {x[0]: x[1] for x in A.get(e, [])}
+            N.update({str(d): round(n[0]) for d, n in zip(antes, pr) if n}); N = sorted(N.items())[-14:]
+            w = dd['brft'].get(hoje) if e == 'brft' else None; k = np.flatnonzero(w[:, 0] >= 3) if w is not None else []
+            # situação: sabe a noite de ontem; sabe alguma das três anteriores; não sabe nenhuma
+            E[e] = dict(modo='tudo' if pr[-1] else 'ibge' if any(pr[-4:-1]) else 'sem', noites=N, pr=pr,
+                        leitura=f'{hoje}T{k[-1] // 12:02d}:{k[-1] % 12 * 5:02d}Z' if len(k) else None, satelites=int(w[k[-1], 0]) if len(k) else None)
+        s = E[e]; x = np.hstack([canal(s['pr']), canal(bf)])
+        f = dict(esp, s1=np.sin(a), c1=np.cos(a), s2=np.sin(2 * a), c2=np.cos(2 * a), lat=c['lat'], lon=c['lon'])
+        fv = np.array([(f[k] - m) / d if k in f else 0. for k, m, d in zip(ordem, P['media'], P['desvio'])])
         p = np.mean([rede(P, n, x, fv) for n in range(int(P['redes']))], 0)
-        R.append(dict(id=c['id'], noite=round(float(p[0]), 3), horas=[round(float(v), 3) for v in p[1:]], estacao=com,
-                      ontem=None if pr[-1] is None else dict(minutos=round(pr[-1][0]), horas=pr[-1][2])))
-    S = dict(data=str(hoje), feito=D.datetime.now(D.timezone.utc).isoformat(timespec='minutes'), sol={k: round(v, 1) for k, v in esp.items()}, noites_fortaleza=sum(n is not None for n in bf), cidades=R,
-             fortaleza=[dict(data=str(d), minutos=None if n is None else round(n[0])) for d, n in list(zip(antes, bf))[-14:]])
-    json.dump(S, open(saida, 'w'), ensure_ascii=False, separators=(',', ':')); print(json.dumps(S, ensure_ascii=False)[:1500])
+        R.append(dict(id=c['id'], noite=round(float(p[0]), 3), horas=[round(float(v), 3) for v in p[1:]], modo=s['modo']))
+    for s in E.values(): s.pop('pr')
+    S = dict(v=2, data=str(hoje), feito=D.datetime.now(D.timezone.utc).isoformat(timespec='minutes'), sol={k: round(v, 1) for k, v in esp.items()}, cidades=R, estacoes=E)
+    json.dump(S, open(saida, 'w'), ensure_ascii=False, separators=(',', ':')); print(len(R), 'cidades;', {m: sum(s['modo'] == m for s in E.values()) for m in ('tudo', 'ibge', 'sem')}, esp)
 
 if __name__ == '__main__':
     main(sys.argv[1], D.date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else (D.datetime.now(D.timezone.utc) - D.timedelta(hours=3)).date())

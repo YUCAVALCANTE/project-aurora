@@ -14,14 +14,20 @@ concurrency:
 jobs:
   noite:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r motor/requirements.txt
+      - uses: actions/cache@v4   # guarda as noites já medidas, para não baixar de novo
+        with:
+          path: motor/cache
+          key: noites-${{ github.run_id }}
+          restore-keys: noites-
       - run: python motor/previsao.py /tmp/hoje.json
+      - run: find motor/cache -name '*.npy' -mtime +40 -delete
       - name: Gravar no ramo dados (um commit só, sempre substituído)
         run: |
           git config user.name 'Yury Cavalcante'

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://raw.githubusercontent.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Aurora: o GPS hoje à noite</title>
-<meta name="description" content="O GPS de precisão vai tremer hoje à noite? Previsão diária, hora a hora, para sete cidades do Brasil.">
+<meta name="description" content="O GPS de precisão vai tremer hoje à noite? Previsão diária, hora a hora, para todas as capitais e as principais cidades do Brasil.">
 <meta name="theme-color" content="#12111b">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="stylesheet" href="estilo.css">
@@ -21,8 +21,10 @@
   <p class="aviso" id="aviso" hidden></p>
 </section>
 <section class="chao">
+  <div class="origem"><h2 data-t="orT"></h2><div class="texto"><p id="antena"></p><dl id="leituras"></dl></div>
+  <div class="mapa" id="mapa"><img src="img/brasil.webp" width="1200" height="1200" alt=""><div id="luz"></div><svg id="pontos" viewBox="0 0 1000 1000" aria-hidden="true"></svg><p class="leve" data-t="toque"></p></div></div>
   <div class="fazer"><h2 data-t="fazerT"></h2><p id="fazer"></p><p class="leve" data-t="celular"></p></div>
-  <div class="passadas"><h2 data-t="passT"></h2><p id="passP"></p><ol id="gotas"></ol></div>
+  <div class="passadas"><h2 id="passT"></h2><p id="passP"></p><ol id="gotas"></ol></div>
   <div class="acerto"><h2 data-t="acT"></h2><p id="acP"></p></div>
 </section>
 <section class="amanhece"><div class="dentro">
