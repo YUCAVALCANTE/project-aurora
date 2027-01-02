@@ -1,0 +1,7 @@
+[{"id":"fortaleza","est":"brft","nome":"Fortaleza","uf":"CE","lat":-3.88,"lon":-38.43},
+{"id":"sao-luis","est":"salu","nome":"São Luís","uf":"MA","lat":-2.59,"lon":-44.21},
+{"id":"boa-vista","est":"boav","nome":"Boa Vista","uf":"RR","lat":2.85,"lon":-60.70},
+{"id":"cuiaba","est":"cuib","nome":"Cuiabá","uf":"MT","lat":-15.56,"lon":-56.07},
+{"id":"brasilia","est":"braz","nome":"Brasília","uf":"DF","lat":-15.95,"lon":-47.88},
+{"id":"presidente-prudente","est":"ppte","nome":"Presidente Prudente","uf":"SP","lat":-22.12,"lon":-51.41},
+{"id":"curitiba","est":"ufpr","nome":"Curitiba","uf":"PR","lat":-25.45,"lon":-49.23}]

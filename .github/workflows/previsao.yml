@@ -1,0 +1,34 @@
+name: Previsão da noite
+on:
+  schedule:
+    - cron: '7 20 * * *'   # 17h07 de Brasília
+    - cron: '52 20 * * *'  # segunda passada, com dados mais novos
+  push:
+    branches: [main]
+    paths: ['motor/**', '.github/workflows/previsao.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: previsao
+jobs:
+  noite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r motor/requirements.txt
+      - run: python motor/previsao.py /tmp/hoje.json
+      - name: Gravar no ramo dados (um commit só, sempre substituído)
+        run: |
+          git config user.name 'Yury Cavalcante'
+          git config user.email '37241267+YUCAVALCANTE@users.noreply.github.com'
+          git checkout --orphan dados
+          git rm -rfq --cached .
+          cp /tmp/hoje.json hoje.json
+          git add -f hoje.json
+          git commit -qm "Previsão de $(python -c "import json;print(json.load(open('hoje.json'))['data'])")"
+          git push -f origin dados

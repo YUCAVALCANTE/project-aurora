@@ -1,21 +1,25 @@
 # Project Aurora
 
-O Aurora vai tentar avisar, antes de anoitecer, quando o sinal do GPS de precisão pode tremer no Brasil. Projeto em planejamento: este repositório guarda, por enquanto, só a página de apresentação.
+O Aurora avisa, antes de anoitecer, quando o sinal do GPS de precisão pode tremer em sete cidades do Brasil.
 
-Página: https://yucavalcante.com/project-aurora/
+Página: https://yucavalcante.com/project-aurora/ · Noite de hoje: https://yucavalcante.com/project-aurora/hoje/
 
-## O plano
+## Como funciona
 
-1. Medir, noite a noite, quanto o sinal tremeu em cada estação da rede RBMC, do IBGE.
-2. Usar o calendário e a noite anterior como referências a vencer.
-3. Treinar uma rede neural própria e testá-la em anos e estações que ficaram fora do treino.
+- `motor/previsao.py` busca os dados do dia, mede o tremor do sinal (ROTI) e calcula a noite com uma rede neural pequena.
+- `.github/workflows/previsao.yml` roda todo dia às 17h07 de Brasília e grava o resultado no ramo `dados`.
+- `docs/` é o site.
 
-Tecnologias previstas: GeoRinex, Polars, Astropy, SunPy, PyTorch, LightGBM, MapLibre.
+Noite ruim: pelo menos 60 minutos, entre 19h e 1h, com dois ou mais satélites acima de 0,5 TECU/min.
 
-Os dados da RBMC não são redistribuídos aqui. Imagens do Sol: NOAA / GOES-19 SUVI. As fontes Metamorphous e Alegreya Sans seguem a SIL Open Font License 1.1.
+## Quanto acerta
+
+Em 3.338 noites fora do treino (setembro de 2024 a dezembro de 2026), a rede acertou 84 de cada 100, contra 79 do calendário. Sem os dados recentes da estação da cidade, acerta 83; nesse caso, em Curitiba, ela não ganha do calendário. Depois do teste, a rede foi treinada de novo com todas as noites. A medida é do tremor do sinal, não do erro de posição de um equipamento.
+
+Dados: IBGE (RBMC), NOAA (CORS, SWPC, GOES-19 SUVI) e NASA (OMNI). Os dados da RBMC não são redistribuídos aqui. As fontes Metamorphous e Alegreya Sans seguem a SIL Open Font License 1.1.
 
 ## In English
 
-Aurora will try to warn, before nightfall, when the precision GPS signal may shake over Brazil. The project is in planning and this repository holds only its presentation page for now. The plan is to learn from Brazil's IBGE GNSS stations with our own neural network, and to test it on years and stations it has never seen.
+Aurora warns, before nightfall, when the precision GPS signal may shake in seven Brazilian cities. On 3,338 nights kept out of training, its small neural network got 84 out of 100 right, against 79 for the time of year alone. It measures signal shaking (ROTI), not the positioning error of any device.
 
 Contato / Contact: contato@yucavalcante.com

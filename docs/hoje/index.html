@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://raw.githubusercontent.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Aurora: o GPS hoje à noite</title>
+<meta name="description" content="O GPS de precisão vai tremer hoje à noite? Previsão diária, hora a hora, para sete cidades do Brasil.">
+<meta name="theme-color" content="#12111b">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo"><a href="../">Aurora</a><span class="idiomas"><button data-l="pt-BR" aria-label="Português">PT</button><button data-l="en" aria-label="English">EN</button></span></header>
+<main>
+<section class="ceu">
+  <div class="onde"><label for="cidade" data-t="onde"></label><select id="cidade"></select></div>
+  <div class="arco" id="arco"><img src="img/leque-calma.webp" width="1568" height="900" alt=""><div id="bolhas" aria-hidden="true"></div><div id="horas" role="group"></div></div>
+  <h1 id="veredito" aria-live="polite"></h1>
+  <p class="chance" id="chance"></p>
+  <p class="janela" id="janela"></p>
+  <p class="aviso" id="aviso" hidden></p>
+</section>
+<section class="chao">
+  <div class="fazer"><h2 data-t="fazerT"></h2><p id="fazer"></p><p class="leve" data-t="celular"></p></div>
+  <div class="passadas"><h2 data-t="passT"></h2><p id="passP"></p><ol id="gotas"></ol></div>
+  <div class="acerto"><h2 data-t="acT"></h2><p id="acP"></p></div>
+</section>
+<section class="amanhece"><div class="dentro">
+  <div class="fonte"><h2 data-t="foT"></h2><p data-t="foP"></p><p class="leve" id="feito"></p></div>
+  <footer><a href="../" data-t="proj"></a><a href="mailto:contato@yucavalcante.com">contato@yucavalcante.com</a></footer>
+</div></section>
+</main>
+<noscript><p style="padding:20px">Esta página precisa de JavaScript. This page needs JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body></html>
